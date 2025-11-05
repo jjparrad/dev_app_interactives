@@ -1,0 +1,42 @@
+#version 460
+
+layout(local_size_x = 256) in;
+
+struct Particle {
+    vec3 pos;
+    vec3 speed;
+    float age;
+    float ageMax;
+    float gravity;
+};
+
+layout(std430, binding = 0) buffer Particles {
+    Particle particles[];
+};
+
+uniform float dt;
+
+void main() {
+    uint id = gl_GlobalInvocationID.x;
+    Particle p = particles[id];
+
+    p.speed.z += p.gravity * dt;
+    p.pos += p.speed * dt;
+
+    if (p.pos.z < 0.0) {
+        p.speed.z = -0.8 * p.speed.z;
+        p.pos.z = 0.0;
+    }
+
+    p.age += dt;
+    if (p.age >= p.ageMax) {
+        p.pos = vec3(0.0);
+        float angle = 6.28318 * fract(sin(id * 12.9898) * 43758.5453);
+        float norm = 0.04 * fract(sin(id * 78.233) * 43758.5453);
+        p.speed = vec3(norm * cos(angle), norm * sin(angle), 4.0 * fract(sin(id * 5.123) * 43758.5453));
+        p.age = 0.0;
+        p.ageMax = 2.0 + 2.0 * fract(sin(id * 93.23) * 43758.5453);
+    }
+
+    particles[id] = p;
+}
